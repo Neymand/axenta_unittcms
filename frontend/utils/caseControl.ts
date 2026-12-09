@@ -74,7 +74,7 @@ async function fetchCases(
     return data || [];
   } catch (error: unknown) {
     logError('Error fetching data', error);
-    return [];
+    throw error;
   }
 }
 
@@ -111,6 +111,32 @@ async function createCase(jwt: string, folderId: string, title: string, descript
     return data;
   } catch (error: unknown) {
     logError('Error creating case', error);
+  }
+}
+
+export async function reorderCases(jwt: string, folderId: number, caseIds: number[], previousCaseIds: number[]) {
+  const response = await fetch(`${apiServer}/cases/reorder?folderId=${folderId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+    body: JSON.stringify({ caseIds, previousCaseIds }),
+  });
+  if (!response.ok) throw new Error(`Failed to save case order: ${response.status}`);
+}
+
+export async function bulkEditCases(
+  jwt: string,
+  folderId: string,
+  caseIds: number[],
+  changes: { priority?: number; tagIds: number[] }
+) {
+  const response = await fetch(`${apiServer}/cases/bulk-edit?folderId=${encodeURIComponent(folderId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` },
+    body: JSON.stringify({ caseIds, ...changes }),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.error || 'Failed to update selected cases');
   }
 }
 

@@ -22,6 +22,8 @@ export default function (sequelize) {
       if (updateCase.Steps) {
         delete updateCase.Steps;
       }
+      // List order is changed only by the dedicated reorder endpoint.
+      delete updateCase.sortOrder;
 
       await testcase.update(updateCase);
       res.json(testcase);

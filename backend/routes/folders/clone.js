@@ -45,6 +45,10 @@ export default function (sequelize) {
 
   async function _cloneCasesAndSteps(folderId, targetFolderId, transaction) {
     const folderCases = await Case.findAll({
+      order: [
+        ['sortOrder', 'ASC'],
+        ['id', 'ASC'],
+      ],
       where: { folderId },
       include: [{ model: Step, through: { attributes: ['stepNo'] } }],
     });

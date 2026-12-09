@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useContext, useCallback } from 'react';
+import { useState, useEffect, useContext, useCallback, useRef } from 'react';
 import { addToast } from '@heroui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import TestCaseTable from './TestCaseTable';
@@ -8,7 +8,7 @@ import CaseMoveDialog from './CaseMoveDialog';
 import CaseImportDialog from './CaseImportDialog';
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog';
 import { TokenContext } from '@/utils/TokenProvider';
-import { fetchCases, createCase, deleteCases, exportCases } from '@/utils/caseControl';
+import { fetchCases, createCase, deleteCases, exportCases, reorderCases, bulkEditCases } from '@/utils/caseControl';
 import { CaseType, CasesMessages } from '@/types/case';
 import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
@@ -35,6 +35,11 @@ export default function CasesPane({
   locale,
 }: Props) {
   const [cases, setCases] = useState<CaseType[]>([]);
+  const [isReordering, setIsReordering] = useState(false);
+  const reorderInFlight = useRef(false);
+  const currentFolder = useRef(folderId);
+  currentFolder.current = folderId;
+  const fetchVersion = useRef(0);
   const [isCaseDialogOpen, setIsCaseDialogOpen] = useState(false);
   const [searchFilter, setSearchFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<number[]>([]);
@@ -79,6 +84,7 @@ export default function CasesPane({
   };
 
   const refreshCases = useCallback(async () => {
+    const version = ++fetchVersion.current;
     if (!context.isSignedIn()) return;
 
     const searchParam = searchParams.get('search') || '';
@@ -100,15 +106,50 @@ export default function CasesPane({
         typeParam.length > 0 ? typeParam : undefined,
         tagParam.length > 0 ? tagParam : undefined
       );
-      setCases(data);
+      if (version === fetchVersion.current && !reorderInFlight.current) setCases(data);
     } catch (error: unknown) {
       logError('Error fetching cases:', error);
     }
   }, [context, folderId, searchParams]);
 
+  const handleReorderCases = async (orderedIds: number[]) => {
+    if (reorderInFlight.current) return;
+    const original = cases;
+    const savingFolder = folderId;
+    const byId = new Map(cases.map((testCase) => [testCase.id, testCase]));
+    const reordered = orderedIds.map((id) => byId.get(id)).filter((item): item is CaseType => item !== undefined);
+    if (
+      reordered.length !== cases.length ||
+      new Set(orderedIds).size !== cases.length ||
+      reordered.some((item) => item.folderId !== Number(folderId))
+    )
+      return;
+    reorderInFlight.current = true;
+    ++fetchVersion.current;
+    setIsReordering(true);
+    setCases(reordered);
+    try {
+      await reorderCases(
+        context.token.access_token,
+        Number(folderId),
+        orderedIds,
+        original.map((item) => item.id)
+      );
+    } catch (error) {
+      if (currentFolder.current === savingFolder) {
+        setCases(original);
+        addToast({ color: 'danger', title: messages.orderSaveFailed });
+      }
+      logError('Error saving case order', error);
+    } finally {
+      reorderInFlight.current = false;
+      setIsReordering(false);
+    }
+  };
+
   useEffect(() => {
-    refreshCases();
-  }, [refreshCases]);
+    if (!isReordering) refreshCases();
+  }, [refreshCases, isReordering]);
 
   const closeDialog = () => setIsCaseDialogOpen(false);
 
@@ -196,6 +237,16 @@ export default function CasesPane({
   return (
     <>
       <TestCaseTable
+        key={folderId}
+        onReorderCases={handleReorderCases}
+        onBulkEdit={async (ids, changes) => {
+          await bulkEditCases(context.token.access_token, folderId, ids, changes);
+          if (currentFolder.current === folderId) {
+            await refreshCases();
+            addToast({ color: 'success', title: messages.bulkEditSaved });
+          }
+        }}
+        isReordering={isReordering}
         projectId={projectId}
         isDisabled={!context.isProjectDeveloper(Number(projectId))}
         cases={cases}

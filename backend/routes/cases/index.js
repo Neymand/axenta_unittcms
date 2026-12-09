@@ -82,6 +82,10 @@ export default function (sequelize) {
       }
 
       const cases = await Case.findAll({
+        order: [
+          ['sortOrder', 'ASC'],
+          ['id', 'ASC'],
+        ],
         where: whereClause,
         include: [tagInclude],
       });

@@ -16,6 +16,19 @@ export async function generateMetadata({ params: { locale } }: { params: { local
 export default function Page({ params }: { params: { projectId: string; folderId: string; locale: string } }) {
   const t = useTranslations('Cases');
   const messages = {
+    bulkEdit: t('bulk_edit'),
+    keepPriority: t('keep_priority'),
+    addExistingTags: t('add_existing_tags'),
+    bulkNoTags: t('bulk_no_tags'),
+    bulkTagsLoadFailed: t('bulk_tags_load_failed'),
+    bulkTagLimit: t('bulk_tag_limit'),
+    bulkEditFailed: t('bulk_edit_failed'),
+    bulkEditSaved: t('bulk_edit_saved'),
+    manualOrder: t('manual_order'),
+    dragToReorder: t('drag_to_reorder'),
+    reorderUnavailable: t('reorder_unavailable'),
+    orderSaveFailed: t('order_save_failed'),
+    orderSaving: t('order_saving'),
     testCaseList: t('test_case_list'),
     id: t('id'),
     title: t('title'),

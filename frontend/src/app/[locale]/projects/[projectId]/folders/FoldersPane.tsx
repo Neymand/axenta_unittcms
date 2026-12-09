@@ -133,12 +133,14 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
   // move test case
   // **************************************************************************
   const handleDragOver = (e: React.DragEvent) => {
+    if (!e.dataTransfer.types.includes('application/json')) return;
     e.stopPropagation();
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
   };
 
   const handleDrop = (e: React.DragEvent, dropFolderId: string) => {
+    if (!e.dataTransfer.types.includes('application/json')) return;
     e.stopPropagation();
     const ids = JSON.parse(e.dataTransfer.getData('application/json'));
     emitMoveEvent(ids, Number(dropFolderId));

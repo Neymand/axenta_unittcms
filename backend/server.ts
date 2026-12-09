@@ -111,6 +111,8 @@ app.use('/folders', foldersCloneRoute(sequelize));
 // "/cases"
 import casesDownloadRoute from './routes/cases/download.js';
 import casesMoveRoute from './routes/cases/move.js';
+import casesReorderRoute from './routes/cases/reorder.js';
+import casesBulkEditRoute from './routes/cases/bulkEdit.js';
 import casesIndexRoute from './routes/cases/index.js';
 import casesIndexByProjectIdRoute from './routes/cases/indexByProjectId.js';
 import casesShowRoute from './routes/cases/show.js';
@@ -121,6 +123,8 @@ import casesCloneRoute from './routes/cases/clone.js';
 import casesImportRoute from './routes/cases/import.js';
 app.use('/cases', casesDownloadRoute(sequelize));
 app.use('/cases', casesMoveRoute(sequelize));
+app.use('/cases', casesReorderRoute(sequelize));
+app.use('/cases', casesBulkEditRoute(sequelize));
 app.use('/cases', casesIndexRoute(sequelize));
 app.use('/cases', casesIndexByProjectIdRoute(sequelize));
 app.use('/cases', casesShowRoute(sequelize));

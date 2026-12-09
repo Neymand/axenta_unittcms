@@ -10,6 +10,7 @@ type CaseType = {
   preConditions: string;
   expectedResults: string;
   folderId: number;
+  sortOrder?: number;
   Steps?: StepType[];
   RunCases?: RunCaseType[];
   Attachments?: AttachmentType[];
@@ -76,6 +77,19 @@ type AttachmentType = {
 };
 
 type CasesMessages = {
+  bulkEdit: string;
+  keepPriority: string;
+  addExistingTags: string;
+  bulkNoTags: string;
+  bulkTagsLoadFailed: string;
+  bulkTagLimit: string;
+  bulkEditFailed: string;
+  bulkEditSaved: string;
+  manualOrder: string;
+  dragToReorder: string;
+  reorderUnavailable: string;
+  orderSaveFailed: string;
+  orderSaving: string;
   testCaseList: string;
   id: string;
   title: string;

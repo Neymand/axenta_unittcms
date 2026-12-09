@@ -1,46 +1,32 @@
-Некоторые энд поинты
-
-
-Отчеты:
-
-/api/reports/
-
-/api/objects/stats/
-
-/api/road_events/get/
-
-/api/reports/special_data/
-
- 
-
-Треки
-
-/api/tracks/create/
-
- 
-
-Сообщения
-
-/api/messages/stat
-
-/api/messages/get
-
-/api/messages/count
-
-/api/messages/chart
-
-/api/messages/point_info/
-
- 
-
-Журналы
-
-/api/trailer/history/{trailer_id}/
-
-/api/driver/history/{driver_id}/
-
- 
-
-Сработавшие уведомления
-
-/api/notification_events/
+services:
+  unittcms:
+    image: axenta-unittcms:local
+    build:
+      context: .
+      args:
+        API_PATH: ${API_PATH:-/api}
+    init: true
+    restart: unless-stopped
+    ports:
+      - '8000:8000'
+    environment:
+      PORT: '8000'
+      NODE_ENV: production
+      DATABASE_PATH: /app/backend/database/database.sqlite
+      SECRET_KEY: ${SECRET_KEY:-}
+      IS_DEMO: 'false'
+      API_PATH: ${API_PATH:-/api}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:8000}
+    volumes:
+      - ./backend/database:/app/backend/database
+      - ./backend/public/uploads:/app/backend/public/uploads
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8000' + (process.env.API_PATH || '/api') + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3

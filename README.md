@@ -30,10 +30,25 @@ and start containers with the following command.
 
 ```bash
 cd unittcms
-docker-compose up --build
+docker compose up -d --build
 ```
 
 You can access the app at `http://localhost:8000`
+
+The container automatically runs database migrations and restarts unless explicitly stopped.
+The database and uploaded files are stored in `backend/database/` and `backend/public/uploads/`
+on the host, so recreating the container preserves them. On the first start, an existing
+`backend/database/database-backup.sqlite` is copied to `database.sqlite` if no working database
+exists. Without a backup, a new database is created. Existing working databases are never replaced.
+
+The signing key is generated automatically and saved as `backend/database/.jwt-secret`.
+You can optionally override it with the `SECRET_KEY` environment variable or in a root `.env` file.
+
+```bash
+docker compose logs -f      # View startup logs
+docker compose down         # Stop the application; database and uploads are preserved
+docker compose up -d        # Start again using the existing image
+```
 
 [Looking for a non-Docker way?](https://kimatata.github.io/unittcms/docs/getstarted/from-source)
 
@@ -60,6 +75,11 @@ Manage test cases and test runs on a project-by-project basis. Our dashboard pro
 ### Test case management
 
 Create folders within projects and define test cases with ease using our modern and intuitive UI. Attaching files enables detailed explanations of test cases, making it easy to share information across the entire team.
+
+Within a folder, use **Manual order** and drag the grip at the left of a case to change its position.
+The order is saved automatically for the whole team. Reordering requires editing permission and
+an unfiltered list. Sorting by a column temporarily switches away from manual order; use the
+**Manual order** button to return. New, imported, copied and moved cases are appended to the folder.
 
 ![Test Case Management](./frontend/public/top/light/case.png)
 

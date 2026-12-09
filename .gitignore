@@ -2,6 +2,7 @@ node_modules/
 coverage/
 .env
 database.sqlite
+/backend/database/
 /test-results/
 /playwright-report/
 /playwright-screenshots/

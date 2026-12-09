@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, ReactNode, useEffect } from 'react';
+import { useState, useMemo, useCallback, ReactNode, useEffect, useRef } from 'react';
 import {
   Button,
   DropdownTrigger,
@@ -27,9 +27,11 @@ import {
   Filter,
   FileJson,
   FileSpreadsheet,
+  GripVertical,
 } from 'lucide-react';
 import { table } from '@heroui/theme';
 import TestCaseFilter from './TestCaseFilter';
+import CaseBulkEditDialog from './CaseBulkEditDialog';
 import { Link, NextUiLinkClasses } from '@/src/i18n/routing';
 import { CaseType, CasesMessages } from '@/types/case';
 import { PriorityMessages } from '@/types/priority';
@@ -40,6 +42,9 @@ import { highlightSearchTerm } from '@/utils/highlightSearchTerm';
 import { onMoveEvent } from '@/utils/testCaseMoveEvent';
 
 type Props = {
+  onReorderCases: (caseIds: number[]) => Promise<void>;
+  onBulkEdit: (caseIds: number[], changes: { priority?: number; tagIds: number[] }) => Promise<void>;
+  isReordering: boolean;
   projectId: string;
   isDisabled: boolean;
   cases: CaseType[];
@@ -60,6 +65,9 @@ type Props = {
 };
 
 export default function TestCaseTable({
+  onReorderCases,
+  onBulkEdit,
+  isReordering,
   projectId,
   isDisabled,
   cases,
@@ -164,6 +172,10 @@ export default function TestCaseTable({
   // select test case
   // **************************************************************************
   const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
+  const [bulkEditIds, setBulkEditIds] = useState<number[]>([]);
+  const selectedVisibleIds = cases
+    .filter((testCase) => selectedKeys === 'all' || selectedKeys.has(testCase.id))
+    .map((testCase) => testCase.id);
   const handleSelectRow = (id: number) => {
     setSelectedKeys((prev) => {
       const newSet = new Set(prev);
@@ -199,10 +211,11 @@ export default function TestCaseTable({
   // sort test case
   // **************************************************************************
   const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-    column: 'id',
+    column: 'manual',
     direction: 'ascending',
   });
   const sortedItems = useMemo(() => {
+    if (sortDescriptor.column === 'manual') return cases;
     if (cases.length === 0) {
       return [];
     }
@@ -214,6 +227,60 @@ export default function TestCaseTable({
       return sortDescriptor.direction === 'descending' ? -cmp : cmp;
     });
   }, [sortDescriptor, cases]);
+  const canReorder = !isDisabled && !isReordering && activeFilterNum === 0 && sortDescriptor.column === 'manual';
+  const reorderSource = useRef<number | null>(null);
+  const [reorderSourceId, setReorderSourceId] = useState<number | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: number; after: boolean } | null>(null);
+  const resetReorder = () => {
+    reorderSource.current = null;
+    setReorderSourceId(null);
+    setDropTarget(null);
+  };
+  const handleReorderDragStart = (event: React.DragEvent, id: number) => {
+    event.stopPropagation();
+    if (!canReorder) {
+      event.preventDefault();
+      return;
+    }
+    reorderSource.current = id;
+    setReorderSourceId(id);
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('application/x-unittcms-case-order', String(id));
+    const row = event.currentTarget.closest('tr');
+    if (row) event.dataTransfer.setDragImage(row, 20, 20);
+  };
+  const handleReorderDragOver = (event: React.DragEvent<HTMLTableRowElement>, id: number) => {
+    if (!canReorder || reorderSource.current === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = 'move';
+    const bounds = event.currentTarget.getBoundingClientRect();
+    setDropTarget({ id, after: event.clientY > bounds.top + bounds.height / 2 });
+    const pane = event.currentTarget.closest('.overflow-auto');
+    if (pane) {
+      const rect = pane.getBoundingClientRect();
+      if (event.clientY < rect.top + 50) pane.scrollTop -= 20;
+      if (event.clientY > Math.min(rect.bottom, window.innerHeight) - 50) pane.scrollTop += 20;
+    }
+    if (event.clientY < 60) window.scrollBy(0, -20);
+    if (event.clientY > window.innerHeight - 60) window.scrollBy(0, 20);
+  };
+  const handleReorderDrop = (event: React.DragEvent<HTMLTableRowElement>, targetId: number) => {
+    const sourceId = reorderSource.current;
+    if (!canReorder || sourceId === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const after = event.clientY > bounds.top + bounds.height / 2;
+    resetReorder();
+    if (sourceId === targetId) return;
+    const ids = sortedItems.map((item) => item.id).filter((id) => id !== sourceId);
+    const index = ids.indexOf(targetId);
+    if (index < 0) return;
+    ids.splice(index + (after ? 1 : 0), 0, sourceId);
+    if (ids.every((id, i) => id === sortedItems[i].id)) return;
+    void onReorderCases(ids);
+  };
   const handleSort = (columnUid: string) => {
     setSortDescriptor((prev) => {
       if (prev.column === columnUid) {
@@ -248,6 +315,10 @@ export default function TestCaseTable({
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const handleDragStart = (e: React.DragEvent, id: number) => {
     e.stopPropagation();
+    if (isDisabled || isReordering) {
+      e.preventDefault();
+      return;
+    }
 
     let selectedIds: number[];
     if (selectedKeys === 'all' || (selectedKeys instanceof Set && selectedKeys.has(id) && selectedKeys.size > 1)) {
@@ -279,10 +350,46 @@ export default function TestCaseTable({
 
   return (
     <>
+      {bulkEditIds.length > 0 && (
+        <CaseBulkEditDialog
+          projectId={projectId}
+          count={bulkEditIds.length}
+          messages={messages}
+          priorityMessages={priorityMessages}
+          onClose={() => setBulkEditIds([])}
+          onSave={(changes) => onBulkEdit(bulkEditIds, changes)}
+        />
+      )}
       <div className="border-b-1 dark:border-neutral-700 w-full ">
         <div className="flex items-center justify-between p-3 ">
           <h3 className="font-bold">{messages.testCaseList}</h3>
-          <div className="flex items-center">
+          <div className="flex flex-wrap items-center gap-y-2">
+            <Button
+              size="sm"
+              variant={sortDescriptor.column === 'manual' ? 'flat' : 'bordered'}
+              color={sortDescriptor.column === 'manual' ? 'primary' : 'default'}
+              className="me-2"
+              isDisabled={isReordering}
+              onPress={() => setSortDescriptor({ column: 'manual', direction: 'ascending' })}
+            >
+              {messages.manualOrder}
+            </Button>
+            {isReordering && (
+              <span role="status" className="me-2 text-small text-default-500">
+                {messages.orderSaving}
+              </span>
+            )}
+            {!isDisabled && selectedVisibleIds.length > 0 && (
+              <Button
+                size="sm"
+                variant="bordered"
+                className="me-2"
+                isDisabled={isReordering}
+                onPress={() => setBulkEditIds(selectedVisibleIds)}
+              >
+                {messages.bulkEdit}
+              </Button>
+            )}
             {((selectedKeys !== 'all' && selectedKeys.size > 0) || selectedKeys === 'all') && (
               <Button
                 startContent={<Trash size={16} />}
@@ -380,10 +487,11 @@ export default function TestCaseTable({
         </div>
       </div>
 
-      <div>
+      <div aria-busy={isReordering}>
         <table className={heroUITableClasses.table()}>
           <thead className={heroUITableClasses.thead()}>
             <tr className={heroUITableClasses.tr()}>
+              <th className={`${heroUITableClasses.th()} ${thClassNames} w-8`} aria-label={messages.dragToReorder} />
               <th className={`${heroUITableClasses.th()} ${thClassNames}`}>
                 <Checkbox isSelected={isSelectedAll()} onChange={handleSelectAll} />
               </th>
@@ -391,7 +499,7 @@ export default function TestCaseTable({
                 <th
                   key={column.uid}
                   className={`${heroUITableClasses.th()} ${thClassNames}`}
-                  onClick={() => column.sortable && handleSort(column.uid)}
+                  onClick={() => !isReordering && column.sortable && handleSort(column.uid)}
                   style={{ cursor: column.sortable ? 'pointer' : 'default' }}
                 >
                   <div className="flex items-center gap-1">
@@ -409,14 +517,42 @@ export default function TestCaseTable({
           <tbody className={heroUITableClasses.tbody()}>
             {sortedItems.map((item) => (
               <tr
-                draggable
+                draggable={!isDisabled && !isReordering}
                 className={`${heroUITableClasses.tr()} cursor-pointer`}
                 key={item.id}
                 onDragStart={(e) => handleDragStart(e, item.id)}
                 onDrag={handleDrag}
                 onDragEnd={handleDragEnd}
-                style={{ opacity: dragCount ? 0.5 : 1 }}
+                onDragOver={(event) => handleReorderDragOver(event, item.id)}
+                onDrop={(event) => handleReorderDrop(event, item.id)}
+                style={{
+                  opacity: dragCount || reorderSourceId === item.id ? 0.5 : 1,
+                  boxShadow:
+                    dropTarget?.id === item.id && reorderSourceId !== item.id
+                      ? `inset 0 ${dropTarget.after ? '-2px' : '2px'} 0 hsl(var(--heroui-primary))`
+                      : undefined,
+                }}
               >
+                <td className={`${heroUITableClasses.td()} ${tdClassNames} w-8`}>
+                  <button
+                    type="button"
+                    draggable={canReorder}
+                    aria-label={`${messages.dragToReorder}: ${item.title}`}
+                    aria-disabled={!canReorder}
+                    title={canReorder ? messages.dragToReorder : messages.reorderUnavailable}
+                    className={`flex h-8 w-6 items-center justify-center rounded text-default-400 ${canReorder ? 'cursor-grab hover:bg-default-100 active:cursor-grabbing' : 'cursor-not-allowed opacity-40'}`}
+                    onDragStart={(event) => handleReorderDragStart(event, item.id)}
+                    onDragEnd={(event) => {
+                      event.stopPropagation();
+                      resetReorder();
+                    }}
+                    onMouseDown={(event) => {
+                      if (!canReorder) event.preventDefault();
+                    }}
+                  >
+                    <GripVertical size={16} />
+                  </button>
+                </td>
                 <td className={`${heroUITableClasses.td()} ${tdClassNames}`}>
                   <Checkbox isSelected={isSelected(item.id)} onChange={() => handleSelectRow(item.id)} />
                 </td>

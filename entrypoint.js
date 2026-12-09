@@ -3,14 +3,20 @@ import path from 'path';
 import fs from 'fs';
 import { execSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { prepareRuntimeStorage } from './runtime-storage.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Use express from backend node_modules
 import expressModule from './backend/node_modules/express/index.js';
-import { API_PATH, IS_PROD } from './backend/config/config.js';
 const express = expressModule.default || expressModule;
+
+const databasePath = process.env.DATABASE_PATH || path.join(__dirname, 'backend/database/database.sqlite');
+process.env.DATABASE_PATH = databasePath;
+process.env.SECRET_KEY = prepareRuntimeStorage(databasePath, process.env.SECRET_KEY);
+// Load auth configuration after the persistent signing key has been initialized.
+const { API_PATH, IS_PROD } = await import('./backend/config/config.js');
 
 async function runMigrations() {
   try {

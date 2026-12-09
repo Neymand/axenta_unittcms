@@ -64,6 +64,10 @@ describe('GET /cases', () => {
     const res = await request(app).get('/cases?folderId=1');
     expect(res.status).toBe(200);
     expect(mockCase.findAll).toHaveBeenCalledWith({
+      order: [
+        ['sortOrder', 'ASC'],
+        ['id', 'ASC'],
+      ],
       where: { folderId: '1' },
       include: [
         {
@@ -82,6 +86,10 @@ describe('GET /cases', () => {
     expect(res.status).toBe(200);
 
     expect(mockCase.findAll).toHaveBeenCalledWith({
+      order: [
+        ['sortOrder', 'ASC'],
+        ['id', 'ASC'],
+      ],
       where: {
         folderId: '1',
         priority: { [Op.in]: [1, 2] },

@@ -90,6 +90,7 @@ RUN rm -f /app/frontend/.env && rm -f /app/backend/.env
 
 # Copy custom entrypoint.js that combines frontend and backend
 COPY entrypoint.js ./
+COPY runtime-storage.js ./
 
 # Expose the port
 EXPOSE 8000

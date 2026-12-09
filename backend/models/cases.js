@@ -45,6 +45,34 @@ function defineCase(sequelize, DataTypes) {
       },
       onDelete: 'CASCADE',
     },
+    sortOrder: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
+  });
+
+  // All creation paths (including imports and copies) append to the folder.
+  Case.beforeCreate(async (testCase, options) => {
+    const last = await Case.max('sortOrder', {
+      where: { folderId: testCase.folderId },
+      transaction: options.transaction,
+    });
+    testCase.sortOrder = (Number.isFinite(last) ? last : -1) + 1;
+  });
+  Case.beforeBulkCreate(async (cases, options) => {
+    const nextByFolder = new Map();
+    for (const testCase of cases) {
+      if (!nextByFolder.has(testCase.folderId)) {
+        const last = await Case.max('sortOrder', {
+          where: { folderId: testCase.folderId },
+          transaction: options.transaction,
+        });
+        nextByFolder.set(testCase.folderId, (Number.isFinite(last) ? last : -1) + 1);
+      }
+      testCase.sortOrder = nextByFolder.get(testCase.folderId);
+      nextByFolder.set(testCase.folderId, testCase.sortOrder + 1);
+    }
   });
 
   Case.associate = (models) => {
