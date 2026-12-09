@@ -108,6 +108,7 @@ export default function RunLayout({
 
   return (
     <ResizablePanes
+      defaultLeftWidth={60}
       leftPane={
         <RunEditor
           projectId={projectId}

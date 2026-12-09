@@ -103,6 +103,7 @@ export default function RunEditor({
   const { theme } = useTheme();
   const [testRun, setTestRun] = useState<RunType>(defaultTestRun);
   const [treeData, setTreeData] = useState<TreeNodeData[]>([]);
+  const [expandedFolderIds, setExpandedFolderIds] = useState<Set<string>>(new Set());
   const [runStatusCounts, setRunStatusCounts] = useState<RunStatusCountType[]>([]);
   const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
   const [selectedFolder, setSelectedFolder] = useState<TreeNodeData | null>(null);
@@ -119,6 +120,26 @@ export default function RunEditor({
   const [pendingAssignees, setPendingAssignees] = useState<Map<number, number | null>>(new Map());
   const router = useRouter();
   const isManager = tokenContext.isProjectManager(Number(projectId));
+
+  const countVisibleFolders = (nodes: TreeNodeData[]): number =>
+    nodes.reduce(
+      (count, node) =>
+        count + 1 + (expandedFolderIds.has(node.id) && node.children ? countVisibleFolders(node.children) : 0),
+      0
+    );
+  const folderTreeHeight = countVisibleFolders(treeData) * 42 + 40;
+
+  const handleFolderToggle = (id: string) => {
+    setExpandedFolderIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
 
   // not show warning when navigating to test case detail page
   useFormGuard(isDirty, messages.areYouSureLeave, [`/projects/${projectId}/runs/${runId}/cases/\\d+`]);
@@ -435,7 +456,7 @@ export default function RunEditor({
         </div>
       </div>
 
-      <div className="container mx-auto max-w-5xl pt-6 px-6 flex-grow">
+      <div className="w-full min-w-0 pt-6 px-4 flex-grow">
         <div className="flex">
           <div>
             <div className="w-96 h-72">
@@ -561,7 +582,7 @@ export default function RunEditor({
         </div>
 
         <div className="mt-3 flex rounded-small border-2 dark:border-neutral-700 mb-12">
-          <div className="w-3/12 border-r-1 dark:border-neutral-700">
+          <div className="w-1/5 min-w-0 shrink-0 border-r-1 dark:border-neutral-700">
             <Tree
               data={treeData}
               className="w-full"
@@ -572,7 +593,9 @@ export default function RunEditor({
               paddingBottom={20}
               padding={20}
               width="100%"
+              height={folderTreeHeight}
               openByDefault={false}
+              onToggle={handleFolderToggle}
               disableDrop={true}
               disableDrag={true}
             >
@@ -606,7 +629,7 @@ export default function RunEditor({
               )}
             </Tree>
           </div>
-          <div className="w-9/12 overflow-x-auto">
+          <div className="min-w-0 flex-1 overflow-x-auto">
             <TestCaseSelector
               projectId={projectId}
               runId={runId}

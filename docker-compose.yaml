@@ -1,21 +1,46 @@
-services:
-  unittcms:
-    image: unittcms:latest
-    build:
-      context: .
-      args:
-        - API_PATH=${API_PATH:-/api}
-    ports:
-      - '8000:8000'
-    environment:
-      - PORT=8000
-      - SECRET_KEY=your_secret_key_here
-      - IS_DEMO=false # set to true to seed the database
-      - API_PATH=${API_PATH:-/api}
-      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:8000}
-    volumes:
-      - db-data:/app/backend/database
-      - ./backend/public/uploads:/app/backend/public/uploads
+Некоторые энд поинты
 
-volumes:
-  db-data:
+
+Отчеты:
+
+/api/reports/
+
+/api/objects/stats/
+
+/api/road_events/get/
+
+/api/reports/special_data/
+
+ 
+
+Треки
+
+/api/tracks/create/
+
+ 
+
+Сообщения
+
+/api/messages/stat
+
+/api/messages/get
+
+/api/messages/count
+
+/api/messages/chart
+
+/api/messages/point_info/
+
+ 
+
+Журналы
+
+/api/trailer/history/{trailer_id}/
+
+/api/driver/history/{driver_id}/
+
+ 
+
+Сработавшие уведомления
+
+/api/notification_events/

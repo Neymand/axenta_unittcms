@@ -12,6 +12,7 @@ export default function Page({
 }) {
   const t = useTranslations('Run');
   const messages: RunDetailMessages = {
+    editTestCase: t('edit_test_case'),
     title: t('title'),
     description: t('description'),
     priority: t('priority'),

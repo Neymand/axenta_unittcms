@@ -1,12 +1,14 @@
 'use client';
 import { useEffect, useState, useContext } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Tabs, Tab } from '@heroui/react';
+import { Button, Tabs, Tab } from '@heroui/react';
+import { Pencil } from 'lucide-react';
 import CaseDetail from './CaseDetail';
 import RunCaseAttachments from './RunCaseAttachments';
 import Comments from '@/components/Comments';
 import History from '@/components/History';
 import { TokenContext } from '@/utils/TokenProvider';
+import { Link } from '@/src/i18n/routing';
 import { fetchCase } from '@/utils/caseControl';
 import { logError } from '@/utils/errorHandler';
 import type { CaseType, StepType } from '@/types/case';
@@ -95,6 +97,19 @@ export default function TestCaseDetailPane({
   } else {
     return (
       <div className="flex h-full w-full flex-col p-3">
+        {context.isProjectDeveloper(Number(projectId)) && (
+          <Button
+            as={Link}
+            href={`/projects/${projectId}/folders/${testCase.folderId}/cases/${testCase.id}`}
+            locale={locale}
+            size="sm"
+            variant="bordered"
+            startContent={<Pencil size={16} />}
+            className="mb-3 self-start"
+          >
+            {messages.editTestCase}
+          </Button>
+        )}
         <Tabs
           aria-label="Options"
           size="sm"

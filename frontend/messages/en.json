@@ -340,6 +340,7 @@
     "status": "Status",
     "actions": "Actions",
     "select_test_case": "Select test cases",
+    "edit_test_case": "Edit test case",
     "test_case_selection": "Test case selection",
     "include_in_run": "Include in run",
     "exclude_from_run": "Exclude from run",

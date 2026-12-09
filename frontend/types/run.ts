@@ -102,6 +102,7 @@ type RunMessages = {
 };
 
 type RunDetailMessages = {
+  editTestCase: string;
   title: string;
   description: string;
   priority: string;

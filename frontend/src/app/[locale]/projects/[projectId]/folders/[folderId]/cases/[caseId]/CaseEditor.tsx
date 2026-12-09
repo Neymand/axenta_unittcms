@@ -415,27 +415,31 @@ export default function CaseEditor({
         {templates[testCase.template].uid === 'text' ? (
           <div>
             <h6 className="font-bold">{messages.testDetail}</h6>
-            <div className="flex">
+            <div className="mt-3 flex flex-col gap-3">
               <Textarea
                 size="sm"
                 variant="bordered"
                 label={messages.preconditions}
+                minRows={8}
+                maxRows={24}
                 value={testCase.preConditions}
                 onValueChange={(changeValue) => {
                   setTestCase({ ...testCase, preConditions: changeValue });
                 }}
-                className="mt-3 pe-1"
+                className="w-full"
               />
 
               <Textarea
                 size="sm"
                 variant="bordered"
                 label={messages.expectedResult}
+                minRows={8}
+                maxRows={24}
                 value={testCase.expectedResults}
                 onValueChange={(changeValue) => {
                   setTestCase({ ...testCase, expectedResults: changeValue });
                 }}
-                className="mt-3 ps-1"
+                className="w-full"
               />
             </div>
           </div>

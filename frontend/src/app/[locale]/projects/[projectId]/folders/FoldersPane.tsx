@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useRef } from 'react';
 import { Button } from '@heroui/react';
 import { Plus } from 'lucide-react';
 import { Tree } from 'react-arborist';
@@ -31,6 +31,20 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
   const [isFolderDialogOpen, setIsFolderDialogOpen] = useState(false);
   const [editingFolder, setEditingFolder] = useState<FolderType | null>(null);
   const [parentFolderId, setParentFolderId] = useState<number | null>(null);
+  const treeContainerRef = useRef<HTMLDivElement>(null);
+  const [treeHeight, setTreeHeight] = useState(0);
+
+  useEffect(() => {
+    const container = treeContainerRef.current;
+    if (!container) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      setTreeHeight(Math.floor(entry.contentRect.height));
+    });
+    observer.observe(container);
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     async function fetchDataEffect() {
@@ -132,49 +146,52 @@ export default function FoldersPane({ projectId, messages, locale }: Props) {
 
   return (
     <>
-      <div className="min-h-[calc(100vh-64px)] border-r-1 dark:border-neutral-700">
+      <div className="flex h-[calc(100dvh-64px)] flex-col border-r-1 dark:border-neutral-700">
         <Button
           startContent={<Plus size={16} />}
           size="sm"
           variant="bordered"
-          className="m-2"
+          className="m-2 shrink-0 self-start"
           isDisabled={!context.isProjectDeveloper(Number(projectId))}
           onPress={() => openDialogForCreate()}
         >
           {messages.newFolder}
         </Button>
 
-        {treeData.length > 0 && (
-          <Tree
-            data={treeData}
-            className="w-full"
-            indent={16}
-            rowHeight={42}
-            overscanCount={5}
-            paddingTop={20}
-            paddingBottom={20}
-            padding={20}
-            width="100%"
-            openByDefault={false}
-            disableDrop={true}
-            disableDrag={true}
-          >
-            {(props) => (
-              <div onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, props.node.id)}>
-                <FolderItem
-                  {...props}
-                  projectId={projectId}
-                  selectedFolder={selectedFolder}
-                  locale={locale}
-                  messages={messages}
-                  openDialogForCreate={openDialogForCreate}
-                  onEditClick={onEditClick}
-                  onDeleteClick={onDeleteClick}
-                />
-              </div>
-            )}
-          </Tree>
-        )}
+        <div ref={treeContainerRef} className="min-h-0 flex-1 overflow-hidden">
+          {treeData.length > 0 && treeHeight > 0 && (
+            <Tree
+              data={treeData}
+              className="w-full"
+              indent={16}
+              rowHeight={42}
+              overscanCount={5}
+              paddingTop={20}
+              paddingBottom={20}
+              padding={20}
+              width="100%"
+              height={treeHeight}
+              openByDefault={false}
+              disableDrop={true}
+              disableDrag={true}
+            >
+              {(props) => (
+                <div onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, props.node.id)}>
+                  <FolderItem
+                    {...props}
+                    projectId={projectId}
+                    selectedFolder={selectedFolder}
+                    locale={locale}
+                    messages={messages}
+                    openDialogForCreate={openDialogForCreate}
+                    onEditClick={onEditClick}
+                    onDeleteClick={onDeleteClick}
+                  />
+                </div>
+              )}
+            </Tree>
+          )}
+        </div>
       </div>
 
       <FolderDialog

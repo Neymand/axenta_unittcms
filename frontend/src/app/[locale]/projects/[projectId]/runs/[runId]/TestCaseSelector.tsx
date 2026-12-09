@@ -158,7 +158,7 @@ export default function TestCaseSelector({
             <Link
               href={`/projects/${projectId}/runs/${runId}/cases/${testCase.id}`}
               locale={locale}
-              className={`${NextUiLinkClasses} block max-w-24 truncate`}
+              className={`${NextUiLinkClasses} block min-w-64 whitespace-normal break-words`}
               onPointerDown={(e) => e.stopPropagation()}
             >
               {cellValue as string}
@@ -173,10 +173,16 @@ export default function TestCaseSelector({
         );
       case 'tags':
         return (
-          <div className={`flex gap-1 flex-wrap ${isIncluded ? '' : notIncludedCaseClass}`}>
+          <div className={`flex w-32 max-w-full gap-1 flex-wrap ${isIncluded ? '' : notIncludedCaseClass}`}>
             {testCase.Tags && testCase.Tags.length > 0 ? (
               testCase.Tags.map((tag) => (
-                <Chip key={tag.id} size="sm" variant="flat">
+                <Chip
+                  key={tag.id}
+                  size="sm"
+                  variant="flat"
+                  className="h-auto min-h-6 max-w-full py-1"
+                  classNames={{ content: 'whitespace-normal break-words' }}
+                >
                   {tag.name}
                 </Chip>
               ))
@@ -296,6 +302,7 @@ export default function TestCaseSelector({
       wrapper: ['min-w-3xl'],
       th: ['bg-transparent', 'text-default-500', 'border-b', 'border-divider'],
       td: [
+        'border-b border-divider',
         // changing the rows border radius
         // first
         'group-data-[first=true]:first:before:rounded-none',
@@ -332,6 +339,7 @@ export default function TestCaseSelector({
             <TableColumn
               key={column.uid}
               align={column.uid === 'actions' ? 'center' : 'start'}
+              className={column.uid === 'title' ? 'w-full min-w-64' : undefined}
               allowsSorting={column.sortable}
             >
               {column.name}
